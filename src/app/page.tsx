@@ -1,20 +1,20 @@
 "use client"
 
 import { useEffect } from "react"
-import { useSession } from "next-auth/react"
+import { useAuth } from "@/contexts/auth-context"
 import { useRouter } from "next/navigation"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 
 export default function Home() {
-  const { data: session, status } = useSession()
+  const { user, isLoading } = useAuth()
   const router = useRouter()
 
   useEffect(() => {
-    if (session) {
+    if (user) {
       router.push("/setup")
     }
-  }, [session, router])
+  }, [user, router])
 
   const handleGetStarted = () => {
     router.push("/auth/signin")
@@ -24,7 +24,7 @@ export default function Home() {
     router.push("/setup")
   }
 
-  if (status === "loading") {
+  if (isLoading) {
     return (
       <div className="flex justify-center items-center min-h-screen">
         <div className="text-lg">Loading...</div>

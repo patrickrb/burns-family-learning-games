@@ -1,7 +1,7 @@
 "use client"
 
 import { useState, useEffect, useCallback, Suspense } from "react"
-import { useSession } from "next-auth/react"
+import { useAuth } from "@/contexts/auth-context"
 import { useRouter, useSearchParams } from "next/navigation"
 import USMap from "@/components/us-map"
 import StateList from "@/components/state-list"
@@ -24,10 +24,10 @@ interface GameState {
 }
 
 type GameMode = "states" | "capitals"
-type Region = "northeast"
+type Region = "northeast" | "southeast"
 
 function GameContent() {
-  const { data: session, status } = useSession()
+  const { user, isLoading } = useAuth()
   const router = useRouter()
   const searchParams = useSearchParams()
   
@@ -243,20 +243,20 @@ function GameContent() {
     }
 
     // Save progress to database (only if user is logged in)
-    if (session?.user?.email) {
+    if (user?.userId) {
       try {
         await fetch("/api/game/progress", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            email: session.user.email,
+            userId: user.userId,
             difficulty: "easy",
             region: region,
             isCorrect,
             gameMode,
           }),
         })
-      } catch (error) {
+      } catch {
         // Error saving progress
       }
     }
@@ -281,7 +281,7 @@ function GameContent() {
     initializeGame()
   }
 
-  if (status === "loading") {
+  if (isLoading) {
     return <div className="flex justify-center items-center min-h-screen">Loading...</div>
   }
 
@@ -349,10 +349,10 @@ function GameContent() {
               </h1>
             </div>
             <div className="text-right">
-              {session ? (
+              {user ? (
                 <div>
                   <p className="text-sm text-gray-600">Logged in as</p>
-                  <p className="font-medium text-gray-900">{session.user?.name}</p>
+                  <p className="font-medium text-gray-900">{user.firstName}</p>
                 </div>
               ) : (
                 <Button 
@@ -392,7 +392,7 @@ function GameContent() {
                 {gameState.startTime ? formatTime(currentTime) : "0.00s"}
               </span>
             </div>
-            {!session && (
+            {!user && (
               <div className="bg-yellow-100 px-4 py-2 rounded-lg shadow border-yellow-300">
                 <span className="text-sm text-yellow-800">Playing as Guest</span>
               </div>
@@ -420,6 +420,7 @@ function GameContent() {
               onStateClick={handleStateSelect}
               correctStates={gameState.correctStates}
               incorrectStates={gameState.incorrectStates}
+              region={region}
             />
           </div>
 

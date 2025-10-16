@@ -1,113 +1,62 @@
 import { NextRequest, NextResponse } from "next/server"
-import { PrismaClient } from "@prisma/client"
+import { DatabaseService } from "@/lib/database"
+import { requireAuth } from "@/lib/auth"
 
-const prisma = new PrismaClient()
-
-export async function POST(request: NextRequest) {
+// Start a new game session
+export const POST = requireAuth(async (request: NextRequest, user) => {
   try {
-    const { email, difficulty, region, isCorrect } = await request.json()
+    const { gameId } = await request.json()
 
-    if (!email || !difficulty || !region) {
+    if (!gameId) {
       return NextResponse.json(
-        { error: "Missing required fields" },
+        { error: "Game ID is required" },
         { status: 400 }
       )
     }
 
-    // Find the user
-    const user = await prisma.user.findUnique({
-      where: { email },
-    })
-
-    if (!user) {
+    // Verify the game exists
+    const game = await DatabaseService.findGameById(gameId)
+    if (!game) {
       return NextResponse.json(
-        { error: "User not found" },
+        { error: "Game not found" },
         { status: 404 }
       )
     }
 
-    // Find or create game progress
-    let gameProgress = await prisma.gameProgress.findFirst({
-      where: {
-        userId: user.id,
-        difficulty,
-        region,
-      },
+    // Create new game session
+    const session = await DatabaseService.createGameSession({
+      userId: user.userId,
+      gameId,
+      startTime: new Date(),
     })
 
-    if (gameProgress) {
-      // Update existing progress
-      gameProgress = await prisma.gameProgress.update({
-        where: { id: gameProgress.id },
-        data: {
-          attempts: gameProgress.attempts + 1,
-          correctAnswers: isCorrect
-            ? gameProgress.correctAnswers + 1
-            : gameProgress.correctAnswers,
-          score: isCorrect
-            ? gameProgress.score + 10
-            : gameProgress.score,
-          updatedAt: new Date(),
-        },
-      })
-    } else {
-      // Create new progress
-      gameProgress = await prisma.gameProgress.create({
-        data: {
-          userId: user.id,
-          difficulty,
-          region,
-          attempts: 1,
-          correctAnswers: isCorrect ? 1 : 0,
-          score: isCorrect ? 10 : 0,
-        },
-      })
+    if (!session) {
+      return NextResponse.json(
+        { error: "Failed to create game session" },
+        { status: 500 }
+      )
     }
 
-    return NextResponse.json(gameProgress)
+    return NextResponse.json(session)
   } catch (error) {
-    // Error saving game progress
+    console.error("Error starting game session:", error)
     return NextResponse.json(
       { error: "Internal server error" },
       { status: 500 }
     )
   }
-}
+})
 
-export async function GET(request: NextRequest) {
+// Get user's game statistics
+export const GET = requireAuth(async (request: NextRequest, user) => {
   try {
-    const { searchParams } = new URL(request.url)
-    const email = searchParams.get("email")
-
-    if (!email) {
-      return NextResponse.json(
-        { error: "Email is required" },
-        { status: 400 }
-      )
-    }
-
-    const user = await prisma.user.findUnique({
-      where: { email },
-      include: {
-        gameProgress: {
-          orderBy: { updatedAt: "desc" },
-        },
-      },
-    })
-
-    if (!user) {
-      return NextResponse.json(
-        { error: "User not found" },
-        { status: 404 }
-      )
-    }
-
-    return NextResponse.json(user.gameProgress)
+    const stats = await DatabaseService.getUserGameStats(user.userId)
+    return NextResponse.json(stats)
   } catch (error) {
-    // Error fetching game progress
+    console.error("Error fetching game stats:", error)
     return NextResponse.json(
       { error: "Internal server error" },
       { status: 500 }
     )
   }
-}
+})

@@ -1,47 +1,51 @@
-import { NextAuthOptions } from "next-auth"
-import { PrismaAdapter } from "@auth/prisma-adapter"
-import { PrismaClient } from "@prisma/client"
-import GoogleProvider from "next-auth/providers/google"
-import CredentialsProvider from "next-auth/providers/credentials"
+import { jwtVerify } from "jose"
+import { NextRequest } from "next/server"
 
-const prisma = new PrismaClient()
+const secret = new TextEncoder().encode(
+  process.env.NEXTAUTH_SECRET || 'fallback-secret-key'
+)
 
-export const authOptions: NextAuthOptions = {
-  adapter: PrismaAdapter(prisma),
-  providers: [
-    CredentialsProvider({
-      name: "credentials",
-      credentials: {
-        email: { label: "Email", type: "email" },
-        name: { label: "Name", type: "text" }
-      },
-      async authorize(credentials) {
-        if (!credentials?.email || !credentials?.name) {
-          return null
+export interface AuthUser {
+  userId: string
+  username: string
+  firstName: string
+}
+
+export async function getAuthUser(request: NextRequest): Promise<AuthUser | null> {
+  try {
+    const token = request.cookies.get('auth-token')?.value
+
+    if (!token) {
+      return null
+    }
+
+    const { payload } = await jwtVerify(token, secret)
+
+    return {
+      userId: payload.userId as string,
+      username: payload.username as string,
+      firstName: payload.firstName as string,
+    }
+  } catch (error) {
+    console.error("Error verifying auth token:", error)
+    return null
+  }
+}
+
+export function requireAuth(handler: (request: NextRequest, user: AuthUser) => Promise<Response>) {
+  return async (request: NextRequest) => {
+    const user = await getAuthUser(request)
+
+    if (!user) {
+      return new Response(
+        JSON.stringify({ error: "Authentication required" }),
+        {
+          status: 401,
+          headers: { 'Content-Type': 'application/json' }
         }
+      )
+    }
 
-        // For demo purposes, create a user with the provided credentials
-        const user = await prisma.user.upsert({
-          where: { email: credentials.email },
-          update: {},
-          create: {
-            email: credentials.email,
-            name: credentials.name,
-          },
-        })
-
-        return {
-          id: user.id,
-          email: user.email,
-          name: user.name,
-        }
-      },
-    }),
-  ],
-  session: {
-    strategy: "jwt",
-  },
-  pages: {
-    signIn: "/auth/signin",
-  },
+    return handler(request, user)
+  }
 }

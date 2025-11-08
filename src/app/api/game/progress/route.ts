@@ -5,7 +5,7 @@ const prisma = new PrismaClient()
 
 export async function POST(request: NextRequest) {
   try {
-    const { email, difficulty, region, isCorrect } = await request.json()
+    const { email, difficulty, region, isCorrect, gameType } = await request.json()
 
     if (!email || !difficulty || !region) {
       return NextResponse.json(
@@ -55,6 +55,7 @@ export async function POST(request: NextRequest) {
       gameProgress = await prisma.gameProgress.create({
         data: {
           userId: user.id,
+          gameType: gameType || 'states',
           difficulty,
           region,
           attempts: 1,

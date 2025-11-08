@@ -1,7 +1,7 @@
 "use client"
 
 import { useEffect } from "react"
-import { useSession } from "next-auth/react"
+import { useAuth } from "@/contexts/auth-context"
 import { useRouter } from "next/navigation"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
@@ -10,14 +10,14 @@ import { Separator } from "@/components/ui/separator"
 import { MapPin, Target, TrendingUp, Trophy, Users, Play } from "lucide-react"
 
 export default function Home() {
-  const { data: session, status } = useSession()
+  const { user, isLoading } = useAuth()
   const router = useRouter()
 
   useEffect(() => {
-    if (session) {
+    if (user) {
       router.push("/setup")
     }
-  }, [session, router])
+  }, [user, router])
 
   const handleSignIn = () => {
     router.push("/auth/signin")
@@ -31,7 +31,7 @@ export default function Home() {
     router.push("/setup")
   }
 
-  if (status === "loading") {
+  if (isLoading) {
     return (
       <div className="flex justify-center items-center min-h-screen bg-gradient-to-br from-slate-50 to-slate-100">
         <div className="flex items-center space-x-2">

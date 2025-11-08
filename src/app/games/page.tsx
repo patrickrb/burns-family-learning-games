@@ -49,7 +49,7 @@ export default function GamesPage() {
                 asChild
                 className="w-full mt-6 bg-blue-600 hover:bg-blue-700 text-white"
               >
-                <Link href="/game" className="flex items-center justify-center space-x-2">
+                <Link href="/setup" className="flex items-center justify-center space-x-2">
                   <Play className="h-4 w-4" />
                   <span>Play Game</span>
                 </Link>

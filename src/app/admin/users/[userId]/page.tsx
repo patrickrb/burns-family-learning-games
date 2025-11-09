@@ -50,6 +50,7 @@ interface UserStats {
     totalHintsUsed: number
     totalDuration: number
     accuracyRate: number
+    totalIndividualAnswers: number
   }
   gameTypeAverages: Array<{
     gameType: string
@@ -95,6 +96,30 @@ interface UserStats {
     totalScore: number
     totalCorrect: number
     avgScore: number
+  }>
+  problemStates: Array<{
+    stateId: string
+    stateName: string
+    totalAttempts: number
+    wrongAttempts: number
+    correctAttempts: number
+    accuracyRate: number
+  }>
+  strongestStates: Array<{
+    stateId: string
+    stateName: string
+    totalAttempts: number
+    wrongAttempts: number
+    correctAttempts: number
+    accuracyRate: number
+  }>
+  allStateStats: Array<{
+    stateId: string
+    stateName: string
+    totalAttempts: number
+    wrongAttempts: number
+    correctAttempts: number
+    accuracyRate: number
   }>
 }
 
@@ -378,6 +403,153 @@ export default function UserStatsPage() {
           </ResponsiveContainer>
         </Card>
       </div>
+
+      {/* Problem Areas and Strongest States */}
+      {stats.problemStates && stats.problemStates.length > 0 && (
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+          {/* Areas Needing Work */}
+          <Card className="p-6">
+            <h3 className="text-lg font-semibold text-gray-900 mb-2 flex items-center">
+              <Target className="h-5 w-5 mr-2 text-red-600" />
+              Areas Needing Work
+            </h3>
+            <p className="text-sm text-gray-600 mb-4">
+              States/capitals with the most incorrect attempts
+            </p>
+            {stats.problemStates.length > 0 ? (
+              <ResponsiveContainer width="100%" height={300}>
+                <BarChart data={stats.problemStates} layout="vertical">
+                  <CartesianGrid strokeDasharray="3 3" />
+                  <XAxis type="number" tick={{ fontSize: 12 }} />
+                  <YAxis
+                    dataKey="stateName"
+                    type="category"
+                    tick={{ fontSize: 11 }}
+                    width={100}
+                  />
+                  <Tooltip
+                    formatter={(value: number, name: string) => {
+                      if (name === "wrongAttempts") return [value, "Wrong Attempts"]
+                      if (name === "totalAttempts") return [value, "Total Attempts"]
+                      if (name === "accuracyRate") return [`${value.toFixed(1)}%`, "Accuracy"]
+                      return [value, name]
+                    }}
+                  />
+                  <Legend />
+                  <Bar dataKey="wrongAttempts" fill="#ef4444" name="Wrong Attempts" />
+                  <Bar dataKey="correctAttempts" fill="#10b981" name="Correct Attempts" />
+                </BarChart>
+              </ResponsiveContainer>
+            ) : (
+              <div className="text-center text-gray-500 py-8">
+                No problem areas yet - great work!
+              </div>
+            )}
+          </Card>
+
+          {/* Strongest Knowledge Areas */}
+          <Card className="p-6">
+            <h3 className="text-lg font-semibold text-gray-900 mb-2 flex items-center">
+              <Trophy className="h-5 w-5 mr-2 text-green-600" />
+              Strongest Knowledge Areas
+            </h3>
+            <p className="text-sm text-gray-600 mb-4">
+              States/capitals with 100% accuracy (min 3 attempts)
+            </p>
+            {stats.strongestStates && stats.strongestStates.length > 0 ? (
+              <ResponsiveContainer width="100%" height={300}>
+                <BarChart data={stats.strongestStates} layout="vertical">
+                  <CartesianGrid strokeDasharray="3 3" />
+                  <XAxis type="number" tick={{ fontSize: 12 }} />
+                  <YAxis
+                    dataKey="stateName"
+                    type="category"
+                    tick={{ fontSize: 11 }}
+                    width={100}
+                  />
+                  <Tooltip />
+                  <Legend />
+                  <Bar dataKey="totalAttempts" fill="#10b981" name="Perfect Attempts" />
+                </BarChart>
+              </ResponsiveContainer>
+            ) : (
+              <div className="text-center text-gray-500 py-8">
+                Keep practicing to build strong knowledge areas!
+              </div>
+            )}
+          </Card>
+        </div>
+      )}
+
+      {/* Detailed State Breakdown Table */}
+      {stats.allStateStats && stats.allStateStats.length > 0 && (
+        <Card className="p-6 mb-6">
+          <h3 className="text-lg font-semibold text-gray-900 mb-4">
+            Detailed State/Capital Performance
+          </h3>
+          <p className="text-sm text-gray-600 mb-4">
+            Complete breakdown of performance for each state/capital attempted
+          </p>
+          <div className="overflow-x-auto">
+            <table className="min-w-full divide-y divide-gray-200">
+              <thead>
+                <tr>
+                  <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    State
+                  </th>
+                  <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    Total Attempts
+                  </th>
+                  <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    Correct
+                  </th>
+                  <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    Wrong
+                  </th>
+                  <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    Accuracy
+                  </th>
+                  <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    Status
+                  </th>
+                </tr>
+              </thead>
+              <tbody className="bg-white divide-y divide-gray-200">
+                {stats.allStateStats.map((state) => (
+                  <tr key={state.stateId} className="hover:bg-gray-50">
+                    <td className="px-4 py-3 whitespace-nowrap text-sm font-medium text-gray-900">
+                      {state.stateName}
+                    </td>
+                    <td className="px-4 py-3 whitespace-nowrap text-sm text-gray-900">
+                      {state.totalAttempts}
+                    </td>
+                    <td className="px-4 py-3 whitespace-nowrap text-sm text-green-600">
+                      {state.correctAttempts}
+                    </td>
+                    <td className="px-4 py-3 whitespace-nowrap text-sm text-red-600">
+                      {state.wrongAttempts}
+                    </td>
+                    <td className="px-4 py-3 whitespace-nowrap text-sm text-gray-900">
+                      {state.accuracyRate.toFixed(1)}%
+                    </td>
+                    <td className="px-4 py-3 whitespace-nowrap">
+                      {state.accuracyRate === 100 ? (
+                        <Badge className="bg-green-100 text-green-800">Perfect</Badge>
+                      ) : state.accuracyRate >= 75 ? (
+                        <Badge className="bg-blue-100 text-blue-800">Strong</Badge>
+                      ) : state.accuracyRate >= 50 ? (
+                        <Badge className="bg-yellow-100 text-yellow-800">Learning</Badge>
+                      ) : (
+                        <Badge className="bg-red-100 text-red-800">Needs Work</Badge>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </Card>
+      )}
 
       {/* Recent Games */}
       <Card className="p-6">

@@ -104,7 +104,7 @@ function GameContent() {
     setCurrentTime(0)
   }, [statesData])
 
-    const nextState = useCallback((updatedCorrectStates: string[]) => {
+    const nextState = useCallback(async (updatedCorrectStates: string[]) => {
     const nextStateId = getRandomState(updatedCorrectStates)
     if (nextStateId) {
       // First set the new target state
@@ -112,7 +112,7 @@ function GameContent() {
         ...prev,
         currentStateId: nextStateId,
       }))
-      
+
       // Then clear incorrect states after a small delay to ensure highlighting takes effect first
       setTimeout(() => {
         setGameState(prev => ({
@@ -124,14 +124,36 @@ function GameContent() {
     } else {
       // Game complete - record end time
       const endTime = Date.now()
+      const elapsedMs = gameState.startTime ? endTime - gameState.startTime : 0
+      const durationSeconds = Math.floor(elapsedMs / 1000)
+
       setGameState(prev => ({
         ...prev,
         gameComplete: true,
         endTime: endTime,
-        elapsedTime: prev.startTime ? endTime - prev.startTime : 0,
+        elapsedTime: elapsedMs,
       }))
+
+      // Mark game as completed in the database
+      if (user?.email) {
+        try {
+          await fetch("/api/game/complete", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              email: user.email,
+              difficulty: "easy",
+              region: region,
+              gameType: gameMode,
+              durationSeconds,
+            }),
+          })
+        } catch (error) {
+          console.error('Error marking game as complete:', error)
+        }
+      }
     }
-  }, [getRandomState])
+  }, [getRandomState, gameState.startTime, user?.email, region, gameMode])
 
   // Initialize game on component mount
   useEffect(() => {
@@ -171,24 +193,34 @@ function GameContent() {
   }
 
   const handleStateSelect = async (selectedStateId: string) => {
+    const currentState = statesData.find(s => s.id === gameState.currentStateId)
+    if (!currentState) return
+
     let isCorrect = false
-    
+    let correctAnswer = ""
+    let userAnswer = ""
+
     if (gameMode === "states") {
       // In states mode, user clicks state names and we check against the highlighted state
       isCorrect = selectedStateId === gameState.currentStateId
+      correctAnswer = currentState.name
+      // Find the name of what the user clicked
+      const selectedState = statesData.find(s => s.id === selectedStateId)
+      userAnswer = selectedState?.name || selectedStateId
     } else {
       // In capitals mode, user clicks capitals and we check against the capital of the shown state
-      const targetState = statesData.find(s => s.id === gameState.currentStateId)
-      isCorrect = selectedStateId === targetState?.capital
+      isCorrect = selectedStateId === currentState.capital
+      correctAnswer = currentState.capital
+      userAnswer = selectedStateId // In capitals mode, selectedStateId is the capital name
     }
-    
+
     // Handle incorrect answers immediately
     if (!isCorrect) {
       // Only add to incorrectStates if not already there (avoid duplicates)
-      const newIncorrectStates = gameState.incorrectStates.includes(selectedStateId) 
-        ? gameState.incorrectStates 
+      const newIncorrectStates = gameState.incorrectStates.includes(selectedStateId)
+        ? gameState.incorrectStates
         : [...gameState.incorrectStates, selectedStateId]
-      
+
       setGameState(prev => ({
         ...prev,
         attempts: prev.attempts + 1,
@@ -198,18 +230,17 @@ function GameContent() {
     }
 
     if (isCorrect) {
-      const currentState = statesData.find(s => s.id === gameState.currentStateId)
-      const feedbackMessage = gameMode === "states" 
+      const feedbackMessage = gameMode === "states"
         ? `Correct! That's ${currentState?.name}!`
         : `Correct! ${currentState?.capital} is the capital of ${currentState?.name}!`
-      
+
       setFeedback({
         message: feedbackMessage,
         type: "success"
       })
-      
+
       const updatedCorrectStates = [...gameState.correctStates, gameState.currentStateId]
-      
+
       // Immediately clear the current target to avoid yellow flashing
       setGameState(prev => ({
         ...prev,
@@ -221,7 +252,7 @@ function GameContent() {
         selectedStates: [...prev.selectedStates, selectedStateId],
         incorrectStates: prev.incorrectStates.filter(id => id !== selectedStateId), // Remove from incorrect states when answered correctly
       }))
-      
+
       // Move to next state after a delay, passing the updated correct states
       setTimeout(() => {
         nextState(updatedCorrectStates)
@@ -230,12 +261,12 @@ function GameContent() {
       const errorMessage = gameMode === "states"
         ? "Incorrect! Look at the highlighted state and try again!"
         : "Incorrect! Try again!"
-      
+
       setFeedback({
         message: errorMessage,
         type: "error"
       })
-      
+
       // Clear feedback after delay but don't move to next state
       setTimeout(() => {
         setFeedback({ message: "", type: null })
@@ -254,6 +285,12 @@ function GameContent() {
             region: region,
             isCorrect,
             gameMode,
+            gameType: gameMode,
+            stateId: currentState.id,
+            stateName: currentState.name,
+            correctAnswer,
+            userAnswer,
+            questionType: gameMode,
           }),
         })
       } catch (error) {

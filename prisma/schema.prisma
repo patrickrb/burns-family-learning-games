@@ -78,5 +78,25 @@ model GameProgress {
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
 
-  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user            User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  answers         GameAnswer[]
+}
+
+model GameAnswer {
+  id              String       @id @default(cuid())
+  gameProgressId  String
+  userId          String
+  questionType    String       // "state" or "capital"
+  stateId         String       // The state abbreviation (e.g., "NY", "CA")
+  stateName       String       // Full state name (e.g., "New York")
+  correctAnswer   String       // The correct answer for this question
+  userAnswer      String       // What the user actually answered
+  isCorrect       Boolean      // Whether the answer was correct
+  createdAt       DateTime     @default(now())
+
+  gameProgress    GameProgress @relation(fields: [gameProgressId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([gameProgressId])
+  @@index([stateId])
 }

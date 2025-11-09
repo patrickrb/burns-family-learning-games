@@ -182,6 +182,60 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
         }))
         .sort((a, b) => a.date.localeCompare(b.date))
 
+      // Get all individual answers for detailed analysis
+      const allAnswers = await prisma.gameAnswer.findMany({
+        where: { userId },
+        orderBy: { createdAt: 'desc' },
+      })
+
+      // Calculate problem areas - which states/capitals user struggles with
+      interface StateStats {
+        stateId: string
+        stateName: string
+        totalAttempts: number
+        wrongAttempts: number
+        correctAttempts: number
+        accuracyRate: number
+      }
+
+      const stateAnswerStats = allAnswers.reduce((acc, answer) => {
+        const key = answer.stateId
+        if (!acc[key]) {
+          acc[key] = {
+            stateId: answer.stateId,
+            stateName: answer.stateName,
+            totalAttempts: 0,
+            wrongAttempts: 0,
+            correctAttempts: 0,
+            accuracyRate: 0,
+          }
+        }
+        acc[key].totalAttempts++
+        if (answer.isCorrect) {
+          acc[key].correctAttempts++
+        } else {
+          acc[key].wrongAttempts++
+        }
+        acc[key].accuracyRate = (acc[key].correctAttempts / acc[key].totalAttempts) * 100
+        return acc
+      }, {} as Record<string, StateStats>)
+
+      // Get states/capitals that need work (sorted by most wrong attempts)
+      const problemStates = Object.values(stateAnswerStats)
+        .filter(stat => stat.wrongAttempts > 0) // Only include states with at least one wrong attempt
+        .sort((a, b) => b.wrongAttempts - a.wrongAttempts)
+        .slice(0, 10) // Top 10 problem areas
+
+      // Get strongest states (sorted by accuracy rate, minimum 3 attempts to qualify)
+      const strongestStates = Object.values(stateAnswerStats)
+        .filter(stat => stat.totalAttempts >= 3 && stat.accuracyRate === 100)
+        .sort((a, b) => b.totalAttempts - a.totalAttempts)
+        .slice(0, 10) // Top 10 strongest areas
+
+      // Overall state accuracy (all states with attempts)
+      const allStateStats = Object.values(stateAnswerStats)
+        .sort((a, b) => a.stateName.localeCompare(b.stateName))
+
       return NextResponse.json({
         user,
         summary: {
@@ -195,6 +249,7 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
           accuracyRate: totalCorrectAnswers + totalWrongAnswers > 0
             ? (totalCorrectAnswers / (totalCorrectAnswers + totalWrongAnswers)) * 100
             : 0,
+          totalIndividualAnswers: allAnswers.length,
         },
         gameTypeAverages,
         regionAverages,
@@ -202,6 +257,9 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
         mostPlayedGames,
         recentGames,
         performanceTimeline,
+        problemStates, // States/capitals the user needs to work on
+        strongestStates, // States/capitals the user knows well
+        allStateStats, // Complete breakdown by state
       })
     } catch (error) {
       console.error("Error fetching user stats:", error)

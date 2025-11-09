@@ -5,7 +5,19 @@ const prisma = new PrismaClient()
 
 export async function POST(request: NextRequest) {
   try {
-    const { email, difficulty, region, isCorrect, gameType } = await request.json()
+    const {
+      email,
+      difficulty,
+      region,
+      isCorrect,
+      gameType,
+      sessionId,
+      stateId,
+      stateName,
+      correctAnswer,
+      userAnswer,
+      questionType
+    } = await request.json()
 
     if (!email || !difficulty || !region) {
       return NextResponse.json(
@@ -26,13 +38,18 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    // Find or create game progress
+    // Find or create game progress for this session
     let gameProgress = await prisma.gameProgress.findFirst({
       where: {
         userId: user.id,
         difficulty,
         region,
+        gameType: gameType || 'states',
+        completed: false, // Only look for active sessions
       },
+      orderBy: {
+        createdAt: 'desc'
+      }
     })
 
     if (gameProgress) {
@@ -44,6 +61,9 @@ export async function POST(request: NextRequest) {
           correctAnswers: isCorrect
             ? gameProgress.correctAnswers + 1
             : gameProgress.correctAnswers,
+          wrongAnswers: !isCorrect
+            ? gameProgress.wrongAnswers + 1
+            : gameProgress.wrongAnswers,
           score: isCorrect
             ? gameProgress.score + 10
             : gameProgress.score,
@@ -51,7 +71,7 @@ export async function POST(request: NextRequest) {
         },
       })
     } else {
-      // Create new progress
+      // Create new progress for this game session
       gameProgress = await prisma.gameProgress.create({
         data: {
           userId: user.id,
@@ -60,14 +80,31 @@ export async function POST(request: NextRequest) {
           region,
           attempts: 1,
           correctAnswers: isCorrect ? 1 : 0,
+          wrongAnswers: !isCorrect ? 1 : 0,
           score: isCorrect ? 10 : 0,
+        },
+      })
+    }
+
+    // Create a detailed answer record if we have the necessary information
+    if (stateId && stateName && correctAnswer && userAnswer) {
+      await prisma.gameAnswer.create({
+        data: {
+          gameProgressId: gameProgress.id,
+          userId: user.id,
+          questionType: questionType || gameType || 'state',
+          stateId,
+          stateName,
+          correctAnswer,
+          userAnswer,
+          isCorrect,
         },
       })
     }
 
     return NextResponse.json(gameProgress)
   } catch (error) {
-    // Error saving game progress
+    console.error('Error saving game progress:', error)
     return NextResponse.json(
       { error: "Internal server error" },
       { status: 500 }

@@ -7,19 +7,24 @@ interface USMapProps {
   onStateClick?: (stateId: string) => void
   correctStates?: string[]
   incorrectStates?: string[]
+  region?: string
 }
 
-// Northeast states we want to make interactive
-const northeastStates = [
-  'CT', 'DE', 'ME', 'MD', 'MA', 'NH', 'NJ', 'NY', 'PA', 'RI', 'VT'
-]
+// Regional state groupings
+const regionStates: Record<string, string[]> = {
+  northeast: ['CT', 'DE', 'ME', 'MD', 'MA', 'NH', 'NJ', 'NY', 'PA', 'RI', 'VT'],
+  southeast: ['AL', 'AR', 'FL', 'GA', 'KY', 'LA', 'MS', 'NC', 'SC', 'TN', 'VA', 'WV'],
+}
 
-export default function USMap({ 
-  highlightedState, 
-  onStateClick, 
+export default function USMap({
+  highlightedState,
+  onStateClick,
   correctStates = [],
-  incorrectStates = []
+  incorrectStates = [],
+  region = 'northeast'
 }: USMapProps) {
+  // Get the states for the current region
+  const activeStates = regionStates[region] || regionStates.northeast
   const [hoveredState, setHoveredState] = useState<string | null>(null)
   const [zoom, setZoom] = useState<number>(1)
   const [pan, setPan] = useState<{ x: number, y: number }>({ x: 0, y: 0 })
@@ -36,8 +41,8 @@ export default function USMap({
   const handleWheel = (e: React.WheelEvent) => {
     e.preventDefault()
     const zoomFactor = 0.1
-    const newZoom = e.deltaY > 0 
-      ? Math.max(0.8, zoom - zoomFactor) // Minimum zoom increased since we're focused on NE
+    const newZoom = e.deltaY > 0
+      ? Math.max(0.8, zoom - zoomFactor) // Minimum zoom increased for regional focus
       : Math.min(4, zoom + zoomFactor)   // Maximum zoom increased for better detail
     setZoom(newZoom)
   }
@@ -68,29 +73,29 @@ export default function USMap({
   const resetZoomAndPan = () => {
     setZoom(1)
     setPan({ x: 0, y: 0 })
-    
-    // Reset viewBox to Northeast region if SVG is loaded
+
+    // Reset viewBox to active region if SVG is loaded
     if (containerRef.current) {
       const svgElement = containerRef.current.querySelector('svg')
       if (svgElement && Object.keys(statePositions).length > 0) {
-        // Recalculate Northeast bounds
+        // Recalculate region bounds
         let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity
-        
+
         Object.values(statePositions).forEach(pos => {
           minX = Math.min(minX, pos.x)
           minY = Math.min(minY, pos.y)
           maxX = Math.max(maxX, pos.x + pos.width)
           maxY = Math.max(maxY, pos.y + pos.height)
         })
-        
+
         if (minX !== Infinity) {
           const padding = 20
-          const neWidth = maxX - minX + (padding * 2)
-          const neHeight = maxY - minY + (padding * 2)
-          const neX = minX - padding
-          const neY = minY - padding
-          
-          svgElement.setAttribute('viewBox', `${neX} ${neY} ${neWidth} ${neHeight}`)
+          const regionWidth = maxX - minX + (padding * 2)
+          const regionHeight = maxY - minY + (padding * 2)
+          const regionX = minX - padding
+          const regionY = minY - padding
+
+          svgElement.setAttribute('viewBox', `${regionX} ${regionY} ${regionWidth} ${regionHeight}`)
         }
       }
     }
@@ -114,11 +119,10 @@ export default function USMap({
     }
   }, [highlightedState, lastHighlightedState, correctStates, incorrectStates])
 
-  // Load and setup SVG when component mounts
+  // Load and setup SVG when component mounts or region changes
   useEffect(() => {
-    if (svgLoaded) {
-      return
-    }
+    // Always reload when region changes
+    setSvgLoaded(false)
     
     fetch('/map.svg')
       .then(response => {
@@ -158,11 +162,11 @@ export default function USMap({
               const svgElement = stateElement as SVGElement
               const stateClass = stateElement.getAttribute('class')
 
-              if (stateClass && !northeastStates.some(ne => stateClass === ne.toLowerCase())) {
-                // Hide non-northeast states
+              if (stateClass && !activeStates.some(st => stateClass === st.toLowerCase())) {
+                // Hide states not in the active region
                 htmlElement.style.display = 'none'
-              } else if (stateClass && northeastStates.some(ne => stateClass === ne.toLowerCase())) {
-                // Set up northeast states
+              } else if (stateClass && activeStates.some(st => stateClass === st.toLowerCase())) {
+                // Set up states for the active region
                 const stateId = stateClass.toUpperCase()
                 
                 stateElement.addEventListener('mouseenter', () => setHoveredState(stateId))
@@ -179,11 +183,11 @@ export default function USMap({
               }
             })
             
-            // Calculate state positions and create focused viewBox for Northeast region
+            // Calculate state positions and create focused viewBox for the active region
             const positions: Record<string, { x: number, y: number, width: number, height: number }> = {}
             let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity
-            
-            northeastStates.forEach(stateId => {
+
+            activeStates.forEach(stateId => {
               const stateClass = stateId.toLowerCase()
               const stateElement = svgElement.querySelector(`.${stateClass}`) as SVGGraphicsElement
               if (stateElement && stateElement.getBBox) {
@@ -194,8 +198,9 @@ export default function USMap({
                   width: bbox.width,
                   height: bbox.height
                 }
-                
-                // Track the overall bounding box of all Northeast states
+
+
+                // Track the overall bounding box of all states in the region
                 minX = Math.min(minX, bbox.x)
                 minY = Math.min(minY, bbox.y)
                 maxX = Math.max(maxX, bbox.x + bbox.width)
@@ -203,16 +208,16 @@ export default function USMap({
               }
             })
             setStatePositions(positions)
-            
-            // Set viewBox to focus on Northeast region with some padding
+
+            // Set viewBox to focus on the active region with some padding
             if (minX !== Infinity) {
               const padding = 20 // Add some padding around the region
-              const neWidth = maxX - minX + (padding * 2)
-              const neHeight = maxY - minY + (padding * 2)
-              const neX = minX - padding
-              const neY = minY - padding
-              
-              svgElement.setAttribute('viewBox', `${neX} ${neY} ${neWidth} ${neHeight}`)
+              const regionWidth = maxX - minX + (padding * 2)
+              const regionHeight = maxY - minY + (padding * 2)
+              const regionX = minX - padding
+              const regionY = minY - padding
+
+              svgElement.setAttribute('viewBox', `${regionX} ${regionY} ${regionWidth} ${regionHeight}`)
             }
             
             // Remove ALL title elements from the entire SVG to prevent cheating (do this last)
@@ -276,7 +281,7 @@ export default function USMap({
       .catch(error => {
         console.error('Error loading SVG:', error)
       })
-  }, [svgLoaded]) // Only reload if svgLoaded changes
+  }, [region, activeStates]) // Reload when region changes
 
   // Robust SVG color updates - only change what needs changing
   useEffect(() => {
@@ -316,9 +321,9 @@ export default function USMap({
 
       let changesApplied = 0
       let whitedOut = 0
-      
-      // Process each northeast state
-      northeastStates.forEach(stateId => {
+
+      // Process each state in the active region
+      activeStates.forEach(stateId => {
         const stateClass = stateId.toLowerCase()
         const stateElements = svgElement.querySelectorAll(`.${stateClass}`)
         

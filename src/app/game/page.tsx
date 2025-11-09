@@ -457,6 +457,7 @@ function GameContent() {
               onStateClick={handleStateSelect}
               correctStates={gameState.correctStates}
               incorrectStates={gameState.incorrectStates}
+              region={region}
             />
           </div>
 

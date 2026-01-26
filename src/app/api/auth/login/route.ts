@@ -3,26 +3,47 @@ import { DatabaseService } from "@/lib/database"
 import { SignJWT } from "jose"
 
 const secret = new TextEncoder().encode(
+<<<<<<< HEAD
   process.env.JWT_SECRET || process.env.NEXTAUTH_SECRET || 'fallback-secret-key'
+=======
+  process.env.NEXTAUTH_SECRET || 'fallback-secret-key'
+>>>>>>> 7f05eb05192d5dbec1884939cc81e1327a9875de
 )
 
 export async function POST(request: NextRequest) {
   try {
+<<<<<<< HEAD
     const { identifier, password } = await request.json()
 
     // Validate input
     if (!identifier || !password) {
       return NextResponse.json(
         { error: "Username/email and password are required" },
+=======
+    const { username, password } = await request.json()
+
+    // Validate input
+    if (!username || !password) {
+      return NextResponse.json(
+        { error: "Username and password are required" },
+>>>>>>> 7f05eb05192d5dbec1884939cc81e1327a9875de
         { status: 400 }
       )
     }
 
+<<<<<<< HEAD
     // Validate user credentials (works with both email and username)
     const user = await DatabaseService.validateUserPassword(identifier, password)
     if (!user) {
       return NextResponse.json(
         { error: "Invalid username/email or password" },
+=======
+    // Validate user credentials
+    const user = await DatabaseService.validateUserPassword(username, password)
+    if (!user) {
+      return NextResponse.json(
+        { error: "Invalid username or password" },
+>>>>>>> 7f05eb05192d5dbec1884939cc81e1327a9875de
         { status: 401 }
       )
     }
@@ -31,9 +52,13 @@ export async function POST(request: NextRequest) {
     const token = await new SignJWT({
       userId: user.id,
       username: user.username,
+<<<<<<< HEAD
       email: user.email,
       name: user.name,
       role: user.role,
+=======
+      firstName: user.firstName,
+>>>>>>> 7f05eb05192d5dbec1884939cc81e1327a9875de
     })
       .setProtectedHeader({ alg: 'HS256' })
       .setIssuedAt()
@@ -45,9 +70,13 @@ export async function POST(request: NextRequest) {
       user: {
         id: user.id,
         username: user.username,
+<<<<<<< HEAD
         email: user.email,
         name: user.name,
         role: user.role,
+=======
+        firstName: user.firstName,
+>>>>>>> 7f05eb05192d5dbec1884939cc81e1327a9875de
       },
       message: "Login successful"
     })

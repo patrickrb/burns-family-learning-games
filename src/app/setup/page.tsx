@@ -27,9 +27,15 @@ const regions: RegionOption[] = [
   {
     id: "southeast",
     name: "Southeast",
+<<<<<<< HEAD
     description: "Florida, Georgia, South Carolina, North Carolina, Virginia, West Virginia, Kentucky, Tennessee, Alabama, Mississippi, Arkansas, Louisiana",
     available: true,
     stateCount: 12
+=======
+    description: "Alabama, Georgia, Florida, Kentucky, Mississippi, North Carolina, South Carolina, Louisiana, Tennessee, Virginia",
+    available: true,
+    stateCount: 10
+>>>>>>> 7f05eb05192d5dbec1884939cc81e1327a9875de
   },
   {
     id: "midwest",

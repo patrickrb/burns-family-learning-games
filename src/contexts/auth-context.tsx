@@ -86,4 +86,8 @@ export function useAuth() {
     throw new Error('useAuth must be used within an AuthProvider')
   }
   return context
+<<<<<<< HEAD
 }
+=======
+}
+>>>>>>> 7f05eb05192d5dbec1884939cc81e1327a9875de

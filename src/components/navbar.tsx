@@ -139,9 +139,9 @@ export function Navbar() {
               /* Not logged in */
               <div className="flex items-center space-x-2">
                 <Button
-                  variant="ghost"
+                  variant="outline"
                   onClick={() => router.push("/auth/signin")}
-                  className="text-gray-600 hover:text-gray-900"
+                  className="bg-transparent border-blue-600 text-blue-600 hover:bg-blue-50"
                 >
                   Sign In
                 </Button>

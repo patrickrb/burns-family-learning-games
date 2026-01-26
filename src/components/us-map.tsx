@@ -14,12 +14,14 @@ interface USMapProps {
 const regionStates: Record<string, string[]> = {
   northeast: ['CT', 'DE', 'ME', 'MD', 'MA', 'NH', 'NJ', 'NY', 'PA', 'RI', 'VT'],
   southeast: ['AL', 'AR', 'FL', 'GA', 'KY', 'LA', 'MS', 'NC', 'SC', 'TN', 'VA', 'WV'],
+  midwest: ['IL', 'IN', 'IA', 'KS', 'MI', 'MO', 'MN', 'NE', 'ND', 'OH', 'SD', 'WI'],
 }
 
 // Region display names
 const regionNames: Record<string, string> = {
   northeast: 'Northeast United States',
-  southeast: 'Southeast United States'
+  southeast: 'Southeast United States',
+  midwest: 'Midwest United States'
 }
 
 export default function USMap({

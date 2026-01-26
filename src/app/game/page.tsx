@@ -24,7 +24,7 @@ interface GameState {
 }
 
 type GameMode = "states" | "capitals"
-type Region = "northeast" | "southeast"
+type Region = "northeast" | "southeast" | "midwest"
 
 function GameContent() {
   const { user, isLoading } = useAuth()

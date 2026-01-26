@@ -2,44 +2,40 @@ import { NextRequest, NextResponse } from "next/server"
 import { DatabaseService } from "@/lib/database"
 import { requireAuth } from "@/lib/auth"
 
-// Start a new game session
+// Save game progress
 export const POST = requireAuth(async (request: NextRequest, user) => {
   try {
-    const { gameId } = await request.json()
+    const {
+      difficulty,
+      region,
+      gameType,
+    } = await request.json()
 
-    if (!gameId) {
+    if (!difficulty || !region) {
       return NextResponse.json(
-        { error: "Game ID is required" },
+        { error: "Difficulty and region are required" },
         { status: 400 }
       )
     }
 
-    // Verify the game exists
-    const game = await DatabaseService.findGameById(gameId)
-    if (!game) {
-      return NextResponse.json(
-        { error: "Game not found" },
-        { status: 404 }
-      )
-    }
+    // Create game progress for this session
+    const gameProgress = await DatabaseService.createGameProgress(
+      user.userId,
+      gameType || 'states',
+      difficulty,
+      region
+    )
 
-    // Create new game session
-    const session = await DatabaseService.createGameSession({
-      userId: user.userId,
-      gameId,
-      startTime: new Date(),
-    })
-
-    if (!session) {
+    if (!gameProgress) {
       return NextResponse.json(
-        { error: "Failed to create game session" },
+        { error: "Failed to create game progress" },
         { status: 500 }
       )
     }
 
-    return NextResponse.json(session)
+    return NextResponse.json(gameProgress)
   } catch (error) {
-    console.error("Error starting game session:", error)
+    console.error('Error saving game progress:', error)
     return NextResponse.json(
       { error: "Internal server error" },
       { status: 500 }
@@ -47,13 +43,13 @@ export const POST = requireAuth(async (request: NextRequest, user) => {
   }
 })
 
-// Get user's game statistics
+// Get user's game progress
 export const GET = requireAuth(async (request: NextRequest, user) => {
   try {
-    const stats = await DatabaseService.getUserGameStats(user.userId)
-    return NextResponse.json(stats)
+    const progress = await DatabaseService.getUserGameProgress(user.userId)
+    return NextResponse.json(progress)
   } catch (error) {
-    console.error("Error fetching game stats:", error)
+    console.error("Error fetching game progress:", error)
     return NextResponse.json(
       { error: "Internal server error" },
       { status: 500 }

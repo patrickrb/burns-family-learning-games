@@ -3,26 +3,26 @@ import { DatabaseService } from "@/lib/database"
 import { SignJWT } from "jose"
 
 const secret = new TextEncoder().encode(
-  process.env.NEXTAUTH_SECRET || 'fallback-secret-key'
+  process.env.JWT_SECRET || process.env.NEXTAUTH_SECRET || 'fallback-secret-key'
 )
 
 export async function POST(request: NextRequest) {
   try {
-    const { username, password } = await request.json()
+    const { identifier, password } = await request.json()
 
     // Validate input
-    if (!username || !password) {
+    if (!identifier || !password) {
       return NextResponse.json(
-        { error: "Username and password are required" },
+        { error: "Username/email and password are required" },
         { status: 400 }
       )
     }
 
-    // Validate user credentials
-    const user = await DatabaseService.validateUserPassword(username, password)
+    // Validate user credentials (works with both email and username)
+    const user = await DatabaseService.validateUserPassword(identifier, password)
     if (!user) {
       return NextResponse.json(
-        { error: "Invalid username or password" },
+        { error: "Invalid username/email or password" },
         { status: 401 }
       )
     }
@@ -31,7 +31,9 @@ export async function POST(request: NextRequest) {
     const token = await new SignJWT({
       userId: user.id,
       username: user.username,
-      firstName: user.firstName,
+      email: user.email,
+      name: user.name,
+      role: user.role,
     })
       .setProtectedHeader({ alg: 'HS256' })
       .setIssuedAt()
@@ -43,7 +45,9 @@ export async function POST(request: NextRequest) {
       user: {
         id: user.id,
         username: user.username,
-        firstName: user.firstName,
+        email: user.email,
+        name: user.name,
+        role: user.role,
       },
       message: "Login successful"
     })

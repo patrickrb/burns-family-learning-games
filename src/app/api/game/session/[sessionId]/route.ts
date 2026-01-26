@@ -6,46 +6,32 @@ interface RouteParams {
   params: Promise<{ sessionId: string }>
 }
 
-// Update game session with progress
+// Update game progress
 export async function PUT(request: NextRequest, { params }: RouteParams) {
-  return requireAuth(async (req: NextRequest, user) => {
+  return requireAuth(async (_req: NextRequest, _user) => {
     try {
       const { sessionId } = await params
-      const { totalQuestions, correctAnswers, timeSpent, score, completed } = await request.json()
+      const { score, attempts, correctAnswers } = await request.json()
 
-      if (totalQuestions === undefined || correctAnswers === undefined || timeSpent === undefined || score === undefined) {
+      if (score === undefined || attempts === undefined || correctAnswers === undefined) {
         return NextResponse.json(
-          { error: "Missing required fields" },
+          { error: "Missing required fields: score, attempts, correctAnswers" },
           { status: 400 }
         )
       }
 
-      const endTime = completed ? new Date() : undefined
+      const progress = await DatabaseService.updateGameProgress(sessionId, score, attempts, correctAnswers)
 
-      const session = await DatabaseService.updateGameSession(sessionId, {
-        endTime,
-        totalQuestions,
-        correctAnswers,
-        timeSpent,
-        score,
-        completed: Boolean(completed),
-      })
-
-      if (!session) {
+      if (!progress) {
         return NextResponse.json(
-          { error: "Session not found or failed to update" },
+          { error: "Game progress not found or failed to update" },
           { status: 404 }
         )
       }
 
-      // If the session is completed, update user game stats
-      if (completed) {
-        await DatabaseService.updateUserGameStats(user.userId, session.gameId, session)
-      }
-
-      return NextResponse.json(session)
+      return NextResponse.json(progress)
     } catch (error) {
-      console.error("Error updating game session:", error)
+      console.error("Error updating game progress:", error)
       return NextResponse.json(
         { error: "Internal server error" },
         { status: 500 }

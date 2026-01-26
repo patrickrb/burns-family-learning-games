@@ -1,9 +1,35 @@
 import { NextResponse } from "next/server"
-import { DatabaseService } from "@/lib/database"
 
 export async function GET() {
   try {
-    const games = await DatabaseService.getGames()
+    // Static game information for the states game
+    const games = [
+      {
+        id: "states-northeast",
+        name: "Northeast States",
+        category: "Geography",
+        region: "northeast",
+        difficulty: "easy",
+        description: "Learn the northeastern states"
+      },
+      {
+        id: "states-southeast",
+        name: "Southeast States",
+        category: "Geography",
+        region: "southeast",
+        difficulty: "medium",
+        description: "Learn the southeastern states"
+      },
+      {
+        id: "capitals-northeast",
+        name: "Northeast Capitals",
+        category: "Geography",
+        region: "northeast",
+        difficulty: "hard",
+        description: "Learn the capitals of northeastern states"
+      }
+    ]
+
     return NextResponse.json(games)
   } catch (error) {
     console.error("Error fetching games:", error)

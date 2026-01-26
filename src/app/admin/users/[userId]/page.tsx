@@ -302,7 +302,7 @@ export default function UserStatsPage() {
               <YAxis tick={{ fontSize: 12 }} />
               <Tooltip
                 labelFormatter={(value) => formatDate(value as string)}
-                formatter={(value: number) => value.toFixed(1)}
+                formatter={(value) => typeof value === 'number' ? value.toFixed(1) : value}
               />
               <Legend />
               <Line
@@ -359,7 +359,7 @@ export default function UserStatsPage() {
               <CartesianGrid strokeDasharray="3 3" />
               <XAxis dataKey="gameType" tick={{ fontSize: 12 }} />
               <YAxis tick={{ fontSize: 12 }} />
-              <Tooltip formatter={(value: number) => value.toFixed(1)} />
+              <Tooltip formatter={(value) => typeof value === 'number' ? value.toFixed(1) : value} />
               <Legend />
               <Bar dataKey="avgScore" fill="#3b82f6" name="Avg Score" />
               <Bar dataKey="avgCorrect" fill="#10b981" name="Avg Correct" />
@@ -377,7 +377,7 @@ export default function UserStatsPage() {
               <CartesianGrid strokeDasharray="3 3" />
               <XAxis dataKey="difficulty" tick={{ fontSize: 12 }} />
               <YAxis tick={{ fontSize: 12 }} />
-              <Tooltip formatter={(value: number) => value.toFixed(1)} />
+              <Tooltip formatter={(value) => typeof value === 'number' ? value.toFixed(1) : value} />
               <Legend />
               <Bar dataKey="avgScore" fill="#f59e0b" name="Avg Score" />
               <Bar dataKey="count" fill="#8b5cf6" name="Games Played" />
@@ -395,7 +395,7 @@ export default function UserStatsPage() {
               <CartesianGrid strokeDasharray="3 3" />
               <XAxis dataKey="region" tick={{ fontSize: 12 }} />
               <YAxis tick={{ fontSize: 12 }} />
-              <Tooltip formatter={(value: number) => value.toFixed(1)} />
+              <Tooltip formatter={(value) => typeof value === 'number' ? value.toFixed(1) : value} />
               <Legend />
               <Bar dataKey="avgScore" fill="#ec4899" name="Avg Score" />
               <Bar dataKey="avgCorrect" fill="#10b981" name="Avg Correct" />
@@ -428,10 +428,11 @@ export default function UserStatsPage() {
                     width={100}
                   />
                   <Tooltip
-                    formatter={(value: number, name: string) => {
-                      if (name === "wrongAttempts") return [value, "Wrong Attempts"]
-                      if (name === "totalAttempts") return [value, "Total Attempts"]
-                      if (name === "accuracyRate") return [`${value.toFixed(1)}%`, "Accuracy"]
+                    formatter={(value, name) => {
+                      const numValue = typeof value === 'number' ? value : 0
+                      if (name === "wrongAttempts") return [numValue, "Wrong Attempts"]
+                      if (name === "totalAttempts") return [numValue, "Total Attempts"]
+                      if (name === "accuracyRate") return [`${numValue.toFixed(1)}%`, "Accuracy"]
                       return [value, name]
                     }}
                   />

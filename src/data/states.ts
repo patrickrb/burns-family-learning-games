@@ -34,12 +34,29 @@ export const southeastStates: StateData[] = [
   { id: "WV", name: "West Virginia", capital: "Charleston", abbreviation: "WV" },
 ]
 
+export const midwestStates: StateData[] = [
+  { id: "IL", name: "Illinois", capital: "Springfield", abbreviation: "IL" },
+  { id: "IN", name: "Indiana", capital: "Indianapolis", abbreviation: "IN" },
+  { id: "IA", name: "Iowa", capital: "Des Moines", abbreviation: "IA" },
+  { id: "KS", name: "Kansas", capital: "Topeka", abbreviation: "KS" },
+  { id: "MI", name: "Michigan", capital: "Lansing", abbreviation: "MI" },
+  { id: "MO", name: "Missouri", capital: "Jefferson City", abbreviation: "MO" },
+  { id: "MN", name: "Minnesota", capital: "Saint Paul", abbreviation: "MN" },
+  { id: "NE", name: "Nebraska", capital: "Lincoln", abbreviation: "NE" },
+  { id: "ND", name: "North Dakota", capital: "Bismarck", abbreviation: "ND" },
+  { id: "OH", name: "Ohio", capital: "Columbus", abbreviation: "OH" },
+  { id: "SD", name: "South Dakota", capital: "Pierre", abbreviation: "SD" },
+  { id: "WI", name: "Wisconsin", capital: "Madison", abbreviation: "WI" },
+]
+
 export const getStatesByRegion = (region: string): StateData[] => {
   switch (region) {
     case "northeast":
       return northeastStates
     case "southeast":
       return southeastStates
+    case "midwest":
+      return midwestStates
     default:
       return []
   }

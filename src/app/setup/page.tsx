@@ -34,8 +34,8 @@ const regions: RegionOption[] = [
   {
     id: "midwest",
     name: "Midwest",
-    description: "Coming soon - Illinois, Indiana, Iowa, Kansas, Michigan, Minnesota, Missouri, Nebraska, North Dakota, Ohio, South Dakota, Wisconsin",
-    available: false,
+    description: "Illinois, Indiana, Iowa, Kansas, Michigan, Minnesota, Missouri, Nebraska, North Dakota, Ohio, South Dakota, Wisconsin",
+    available: true,
     stateCount: 12
   },
   {

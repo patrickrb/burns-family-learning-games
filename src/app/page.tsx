@@ -14,25 +14,9 @@ export default function Home() {
 
   // Don't auto-redirect logged in users anymore - let them see the games list
   useEffect(() => {
-<<<<<<< HEAD
     // Removed auto-redirect
   }, [user, router])
 
-=======
-    if (user) {
-      router.push("/setup")
-    }
-  }, [user, router])
-
-  const handleGetStarted = () => {
-    router.push("/auth/signin")
-  }
-
-  const handlePlayNow = () => {
-    router.push("/setup")
-  }
-
->>>>>>> 7f05eb05192d5dbec1884939cc81e1327a9875de
   if (isLoading) {
     return (
       <div className="flex justify-center items-center min-h-screen bg-gradient-to-br from-slate-50 to-slate-100">

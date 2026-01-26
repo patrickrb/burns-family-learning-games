@@ -12,18 +12,11 @@ export default function RegisterPage() {
   const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState("")
   const [formData, setFormData] = useState({
-<<<<<<< HEAD
     email: "",
     username: "",
     password: "",
     confirmPassword: "",
     name: "",
-=======
-    username: "",
-    password: "",
-    confirmPassword: "",
-    firstName: "",
->>>>>>> 7f05eb05192d5dbec1884939cc81e1327a9875de
   })
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -45,29 +38,18 @@ export default function RegisterPage() {
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
-<<<<<<< HEAD
           email: formData.email || undefined,
           username: formData.username,
           password: formData.password,
           name: formData.name,
-=======
-          username: formData.username,
-          password: formData.password,
-          firstName: formData.firstName,
->>>>>>> 7f05eb05192d5dbec1884939cc81e1327a9875de
         }),
       })
 
       const data = await response.json()
 
       if (response.ok) {
-<<<<<<< HEAD
         // Registration successful, redirect to signin
         router.push("/auth/signin?message=Registration successful! Please log in.")
-=======
-        // Registration successful, redirect to login
-        router.push("/auth/login?message=Registration successful! Please log in.")
->>>>>>> 7f05eb05192d5dbec1884939cc81e1327a9875de
       } else {
         setError(data.error || "Registration failed")
       }
@@ -99,7 +81,6 @@ export default function RegisterPage() {
         <CardContent>
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
-<<<<<<< HEAD
               <label htmlFor="name" className="block text-sm font-medium text-gray-700 mb-1">
                 Name
               </label>
@@ -112,19 +93,6 @@ export default function RegisterPage() {
                 onChange={handleInputChange}
                 placeholder="Enter your full name"
                 className="bg-white border border-gray-300 text-gray-900 focus:ring-blue-500 focus:border-blue-500"
-=======
-              <label htmlFor="firstName" className="block text-sm font-medium text-gray-700 mb-1">
-                First Name
-              </label>
-              <Input
-                id="firstName"
-                name="firstName"
-                type="text"
-                required
-                value={formData.firstName}
-                onChange={handleInputChange}
-                placeholder="Enter your first name"
->>>>>>> 7f05eb05192d5dbec1884939cc81e1327a9875de
               />
             </div>
 
@@ -139,19 +107,14 @@ export default function RegisterPage() {
                 required
                 value={formData.username}
                 onChange={handleInputChange}
-<<<<<<< HEAD
                 placeholder="Choose a username (3-20 characters)"
                 minLength={3}
                 maxLength={20}
                 className="bg-white border border-gray-300 text-gray-900 focus:ring-blue-500 focus:border-blue-500"
-=======
-                placeholder="Choose a username"
->>>>>>> 7f05eb05192d5dbec1884939cc81e1327a9875de
               />
             </div>
 
             <div>
-<<<<<<< HEAD
               <label htmlFor="email" className="block text-sm font-medium text-gray-700 mb-1">
                 Email Address <span className="text-gray-500 text-xs">(optional)</span>
               </label>
@@ -166,10 +129,7 @@ export default function RegisterPage() {
               />
             </div>
 
-
             <div>
-=======
->>>>>>> 7f05eb05192d5dbec1884939cc81e1327a9875de
               <label htmlFor="password" className="block text-sm font-medium text-gray-700 mb-1">
                 Password
               </label>
@@ -182,10 +142,7 @@ export default function RegisterPage() {
                 onChange={handleInputChange}
                 placeholder="Create a password"
                 minLength={6}
-<<<<<<< HEAD
                 className="bg-white border border-gray-300 text-gray-900 focus:ring-blue-500 focus:border-blue-500"
-=======
->>>>>>> 7f05eb05192d5dbec1884939cc81e1327a9875de
               />
             </div>
 
@@ -202,10 +159,7 @@ export default function RegisterPage() {
                 onChange={handleInputChange}
                 placeholder="Confirm your password"
                 minLength={6}
-<<<<<<< HEAD
                 className="bg-white border border-gray-300 text-gray-900 focus:ring-blue-500 focus:border-blue-500"
-=======
->>>>>>> 7f05eb05192d5dbec1884939cc81e1327a9875de
               />
             </div>
 
@@ -227,11 +181,7 @@ export default function RegisterPage() {
           <div className="mt-6 text-center">
             <p className="text-sm text-gray-600">
               Already have an account?{" "}
-<<<<<<< HEAD
               <Link href="/auth/signin" className="text-blue-600 hover:text-blue-500 font-medium">
-=======
-              <Link href="/auth/login" className="text-blue-600 hover:text-blue-500 font-medium">
->>>>>>> 7f05eb05192d5dbec1884939cc81e1327a9875de
                 Sign in
               </Link>
             </p>

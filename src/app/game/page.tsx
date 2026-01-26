@@ -274,21 +274,13 @@ function GameContent() {
     }
 
     // Save progress to database (only if user is logged in)
-<<<<<<< HEAD
     if (user?.email) {
-=======
-    if (user?.userId) {
->>>>>>> 7f05eb05192d5dbec1884939cc81e1327a9875de
       try {
         await fetch("/api/game/progress", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-<<<<<<< HEAD
             email: user.email,
-=======
-            userId: user.userId,
->>>>>>> 7f05eb05192d5dbec1884939cc81e1327a9875de
             difficulty: "easy",
             region: region,
             isCorrect,
@@ -397,11 +389,7 @@ function GameContent() {
               {user ? (
                 <div>
                   <p className="text-sm text-gray-600">Logged in as</p>
-<<<<<<< HEAD
                   <p className="font-medium text-gray-900">{user.name || user.username}</p>
-=======
-                  <p className="font-medium text-gray-900">{user.firstName}</p>
->>>>>>> 7f05eb05192d5dbec1884939cc81e1327a9875de
                 </div>
               ) : (
                 <Button

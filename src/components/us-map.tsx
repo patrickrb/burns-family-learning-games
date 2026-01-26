@@ -10,18 +10,10 @@ interface USMapProps {
   region?: string
 }
 
-<<<<<<< HEAD
 // Regional state groupings
 const regionStates: Record<string, string[]> = {
   northeast: ['CT', 'DE', 'ME', 'MD', 'MA', 'NH', 'NJ', 'NY', 'PA', 'RI', 'VT'],
   southeast: ['AL', 'AR', 'FL', 'GA', 'KY', 'LA', 'MS', 'NC', 'SC', 'TN', 'VA', 'WV'],
-}
-
-=======
-// Region state definitions
-const regionStates: Record<string, string[]> = {
-  northeast: ['CT', 'DE', 'ME', 'MD', 'MA', 'NH', 'NJ', 'NY', 'PA', 'RI', 'VT'],
-  southeast: ['AL', 'AR', 'GA', 'FL', 'KY', 'MS', 'NC', 'SC', 'LA', 'TN', 'VA', 'WV']
 }
 
 // Region display names
@@ -30,7 +22,6 @@ const regionNames: Record<string, string> = {
   southeast: 'Southeast United States'
 }
 
->>>>>>> 7f05eb05192d5dbec1884939cc81e1327a9875de
 export default function USMap({
   highlightedState,
   onStateClick,
@@ -38,13 +29,9 @@ export default function USMap({
   incorrectStates = [],
   region = 'northeast'
 }: USMapProps) {
-<<<<<<< HEAD
   // Get the states for the current region
   const activeStates = regionStates[region] || regionStates.northeast
-  const [hoveredState, setHoveredState] = useState<string | null>(null)
-=======
   const [, setHoveredState] = useState<string | null>(null)
->>>>>>> 7f05eb05192d5dbec1884939cc81e1327a9875de
   const [zoom, setZoom] = useState<number>(1)
   const [pan, setPan] = useState<{ x: number, y: number }>({ x: 0, y: 0 })
   const [isPanning, setIsPanning] = useState<boolean>(false)
@@ -54,9 +41,6 @@ export default function USMap({
   // Refs to track previous state arrays for comparison
   const prevCorrectStatesRef = useRef<string[]>([])
   const prevIncorrectStatesRef = useRef<string[]>([])
-
-  // Get the current region's states
-  const currentRegionStates = regionStates[region] || regionStates.northeast
 
   // Zoom and pan handlers
   const handleWheel = (e: React.WheelEvent) => {
@@ -75,15 +59,15 @@ export default function USMap({
 
   const handleMouseMove = (e: React.MouseEvent) => {
     if (!isPanning) return
-    
+
     const deltaX = e.clientX - lastPanPoint.x
     const deltaY = e.clientY - lastPanPoint.y
-    
+
     setPan(prev => ({
       x: prev.x + deltaX,
       y: prev.y + deltaY
     }))
-    
+
     setLastPanPoint({ x: e.clientX, y: e.clientY })
   }
 
@@ -94,21 +78,12 @@ export default function USMap({
   const resetZoomAndPan = () => {
     setZoom(1)
     setPan({ x: 0, y: 0 })
-<<<<<<< HEAD
 
     // Reset viewBox to active region if SVG is loaded
     if (containerRef.current) {
       const svgElement = containerRef.current.querySelector('svg')
       if (svgElement && Object.keys(statePositions).length > 0) {
         // Recalculate region bounds
-=======
-    
-    // Reset viewBox to current region if SVG is loaded
-    if (containerRef.current) {
-      const svgElement = containerRef.current.querySelector('svg')
-      if (svgElement && Object.keys(statePositions).length > 0) {
-        // Recalculate current region bounds
->>>>>>> 7f05eb05192d5dbec1884939cc81e1327a9875de
         let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity
 
         Object.values(statePositions).forEach(pos => {
@@ -140,29 +115,15 @@ export default function USMap({
   // Track highlighted state changes for logging
   useEffect(() => {
     if (highlightedState !== lastHighlightedState) {
-      // Special logging for problematic transitions
-      if (lastHighlightedState && !highlightedState) {
-      }
-      
       setLastHighlightedState(highlightedState)
-      // Don't apply immediate updates - let the main color effect handle it
     }
   }, [highlightedState, lastHighlightedState, correctStates, incorrectStates])
 
-<<<<<<< HEAD
   // Load and setup SVG when component mounts or region changes
-=======
-  // Reset SVG loaded state when region changes
-  useEffect(() => {
-    setSvgLoaded(false)
-  }, [region])
-
-  // Load and setup SVG when component mounts
->>>>>>> 7f05eb05192d5dbec1884939cc81e1327a9875de
   useEffect(() => {
     // Always reload when region changes
     setSvgLoaded(false)
-    
+
     fetch('/map.svg')
       .then(response => {
         return response.text()
@@ -170,7 +131,7 @@ export default function USMap({
       .then(svgText => {
         if (containerRef.current) {
           containerRef.current.innerHTML = svgText
-          
+
           const svgElement = containerRef.current.querySelector('svg')
           if (svgElement) {
             // Make SVG responsive
@@ -198,22 +159,13 @@ export default function USMap({
             const allStatePaths = svgElement.querySelectorAll('path[class]')
             allStatePaths.forEach(stateElement => {
               const htmlElement = stateElement as HTMLElement
-              // const svgElement = stateElement as SVGElement
               const stateClass = stateElement.getAttribute('class')
 
-<<<<<<< HEAD
               if (stateClass && !activeStates.some(st => stateClass === st.toLowerCase())) {
                 // Hide states not in the active region
                 htmlElement.style.display = 'none'
               } else if (stateClass && activeStates.some(st => stateClass === st.toLowerCase())) {
                 // Set up states for the active region
-=======
-              if (stateClass && !currentRegionStates.some(rs => stateClass === rs.toLowerCase())) {
-                // Hide non-region states
-                htmlElement.style.display = 'none'
-              } else if (stateClass && currentRegionStates.some(rs => stateClass === rs.toLowerCase())) {
-                // Set up current region states
->>>>>>> 7f05eb05192d5dbec1884939cc81e1327a9875de
                 const stateId = stateClass.toUpperCase()
 
                 stateElement.addEventListener('mouseenter', () => setHoveredState(stateId))
@@ -229,20 +181,12 @@ export default function USMap({
                 htmlElement.style.setProperty('stroke-opacity', '1', 'important')
               }
             })
-            
-<<<<<<< HEAD
+
             // Calculate state positions and create focused viewBox for the active region
             const positions: Record<string, { x: number, y: number, width: number, height: number }> = {}
             let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity
 
             activeStates.forEach(stateId => {
-=======
-            // Calculate state positions and create focused viewBox for current region
-            const positions: Record<string, { x: number, y: number, width: number, height: number }> = {}
-            let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity
-
-            currentRegionStates.forEach(stateId => {
->>>>>>> 7f05eb05192d5dbec1884939cc81e1327a9875de
               const stateClass = stateId.toLowerCase()
               const stateElement = svgElement.querySelector(`.${stateClass}`) as SVGGraphicsElement
               if (stateElement && stateElement.getBBox) {
@@ -254,12 +198,7 @@ export default function USMap({
                   height: bbox.height
                 }
 
-<<<<<<< HEAD
-
                 // Track the overall bounding box of all states in the region
-=======
-                // Track the overall bounding box of all current region states
->>>>>>> 7f05eb05192d5dbec1884939cc81e1327a9875de
                 minX = Math.min(minX, bbox.x)
                 minY = Math.min(minY, bbox.y)
                 maxX = Math.max(maxX, bbox.x + bbox.width)
@@ -268,11 +207,7 @@ export default function USMap({
             })
             setStatePositions(positions)
 
-<<<<<<< HEAD
             // Set viewBox to focus on the active region with some padding
-=======
-            // Set viewBox to focus on current region with some padding
->>>>>>> 7f05eb05192d5dbec1884939cc81e1327a9875de
             if (minX !== Infinity) {
               const padding = 20 // Add some padding around the region
               const regionWidth = maxX - minX + (padding * 2)
@@ -282,7 +217,7 @@ export default function USMap({
 
               svgElement.setAttribute('viewBox', `${regionX} ${regionY} ${regionWidth} ${regionHeight}`)
             }
-            
+
             // Remove ALL title elements from the entire SVG to prevent cheating (do this last)
             const allTitleElements = svgElement.querySelectorAll('title')
             console.log(`Found ${allTitleElements.length} title elements to remove`)
@@ -290,12 +225,12 @@ export default function USMap({
               console.log(`Removing title ${index + 1}: "${titleEl.textContent}" (id: ${titleEl.id})`)
               titleEl.remove()
             })
-            
+
             // Also remove desc elements which can also show tooltips
             const allDescElements = svgElement.querySelectorAll('desc')
             console.log(`Found ${allDescElements.length} desc elements to remove`)
             allDescElements.forEach(descEl => descEl.remove())
-            
+
             // Also remove any aria-labelledby attributes that might reference titles
             const allElements = svgElement.querySelectorAll('*')
             allElements.forEach(el => {
@@ -306,7 +241,7 @@ export default function USMap({
                 el.removeAttribute('aria-describedby')
               }
             })
-            
+
             // Force remove any remaining tooltip-related attributes
             const allPaths = svgElement.querySelectorAll('path')
             allPaths.forEach(path => {
@@ -318,22 +253,22 @@ export default function USMap({
               const childTitles = path.querySelectorAll('title')
               childTitles.forEach(title => title.remove())
             })
-            
+
             // Add a global style to the SVG element itself to disable tooltips
             svgElement.style.setProperty('pointer-events', 'auto', 'important')
             svgElement.setAttribute('aria-hidden', 'true')
-            
+
             // Double-check removal worked
             const remainingTitles = svgElement.querySelectorAll('title')
             const remainingDescs = svgElement.querySelectorAll('desc')
             console.log(`After removal, ${remainingTitles.length} title elements and ${remainingDescs.length} desc elements remain`)
-            
+
             // Log any elements that still have tooltip-related attributes
             const elementsWithTooltips = svgElement.querySelectorAll('[title], [aria-label], [aria-labelledby], [aria-describedby]')
             if (elementsWithTooltips.length > 0) {
               console.warn(`Warning: ${elementsWithTooltips.length} elements still have tooltip attributes:`, elementsWithTooltips)
             }
-            
+
             // Mark SVG as loaded with a small delay to ensure DOM is ready
             setTimeout(() => {
               setSvgLoaded(true)
@@ -344,11 +279,7 @@ export default function USMap({
       .catch(error => {
         console.error('Error loading SVG:', error)
       })
-<<<<<<< HEAD
   }, [region, activeStates]) // Reload when region changes
-=======
-  }, [svgLoaded, region, currentRegionStates, onStateClick]) // Reload if svgLoaded or region changes
->>>>>>> 7f05eb05192d5dbec1884939cc81e1327a9875de
 
   // Robust SVG color updates - only change what needs changing
   useEffect(() => {
@@ -357,17 +288,17 @@ export default function USMap({
     // Special handling for when highlight is cleared but we have game progress
     const hasGameProgress = correctStates.length > 0 || incorrectStates.length > 0
     const highlightCleared = !highlightedState || highlightedState.trim() === ""
-    
+
     // Only skip updates if highlight is cleared AND the state arrays haven't changed
     // This prevents color wipes when just the highlight changes, but allows updates when game state changes
-    const stateArraysChanged = 
+    const stateArraysChanged =
       JSON.stringify(correctStates) !== JSON.stringify(prevCorrectStatesRef.current) ||
       JSON.stringify(incorrectStates) !== JSON.stringify(prevIncorrectStatesRef.current)
-    
+
     if (hasGameProgress && highlightCleared && !stateArraysChanged) {
       return // Don't update colors at all when highlight is cleared during active game
     }
-    
+
     // Update the refs for next comparison
     prevCorrectStatesRef.current = [...correctStates]
     prevIncorrectStatesRef.current = [...incorrectStates]
@@ -388,18 +319,12 @@ export default function USMap({
 
       let changesApplied = 0
       let whitedOut = 0
-<<<<<<< HEAD
 
       // Process each state in the active region
       activeStates.forEach(stateId => {
-=======
-      
-      // Process each current region state
-      currentRegionStates.forEach(stateId => {
->>>>>>> 7f05eb05192d5dbec1884939cc81e1327a9875de
         const stateClass = stateId.toLowerCase()
         const stateElements = svgElement.querySelectorAll(`.${stateClass}`)
-        
+
         if (stateElements.length === 0) {
           return
         }
@@ -407,7 +332,7 @@ export default function USMap({
         // Determine what color and priority this state should have
         let targetColor = '#ffffff' // default white
         let targetPriority = 0
-        
+
         // PRIORITY ORDER: Yellow (highlighted) > Green (correct) > Red (incorrect) > White (default)
         if (highlightedState && highlightedState === stateId) {
           targetColor = '#ffff00' // bright yellow - HIGHEST priority
@@ -423,15 +348,15 @@ export default function USMap({
             whitedOut++
           }
         }
-        
+
         // Apply color to all elements for this state
         stateElements.forEach((element) => {
           const svgElement = element as SVGPathElement
-          
+
           // Check current state
           const currentPriority = parseInt(svgElement.dataset.colorPriority || '0')
           const currentFill = svgElement.getAttribute('fill')
-          
+
           // Only update if something actually needs to change
           if (currentPriority !== targetPriority || currentFill !== targetColor) {
             // Update the element
@@ -440,27 +365,27 @@ export default function USMap({
             svgElement.setAttribute('stroke', '#374151')
             svgElement.setAttribute('stroke-width', '2')
             svgElement.setAttribute('stroke-opacity', '1')
-            
+
             // Apply CSS styles as backup
             svgElement.style.setProperty('fill', targetColor, 'important')
             svgElement.style.setProperty('stroke', '#374151', 'important')
             svgElement.style.setProperty('stroke-width', '2px', 'important')
             svgElement.style.setProperty('stroke-opacity', '1', 'important')
-            
+
             changesApplied++
           }
         })
       })
-      
+
       console.log(`✅ Color update complete at ${new Date().toISOString()}`)
       console.log(`📈 Applied ${changesApplied} changes, ${whitedOut} states set to white`)
-      
+
       // Alert if many states are being whitened - this indicates a problem
       if (whitedOut > 5) {
-        console.warn(`� WARNING: ${whitedOut} states being set to white - possible color wipe!`)
+        console.warn(`⚠️ WARNING: ${whitedOut} states being set to white - possible color wipe!`)
         console.warn(`🚨 Current state: highlighted="${highlightedState}", correct=[${correctStates.join(',')}], incorrect=[${incorrectStates.join(',')}]`)
       }
-      
+
       return true
     }
 
@@ -468,16 +393,16 @@ export default function USMap({
     const timer = setTimeout(() => {
       updateColors()
     }, 10)
-    
+
     return () => clearTimeout(timer)
-  }, [svgLoaded, highlightedState, correctStates, incorrectStates, currentRegionStates, lastHighlightedState])
+  }, [svgLoaded, highlightedState, correctStates, incorrectStates, activeStates, lastHighlightedState])
 
   return (
     <div className="w-full h-full">
       <div className="relative bg-gradient-to-b from-sky-100 to-blue-200 rounded-lg border-2 border-gray-300 shadow-lg p-2 h-full">
-        <div 
+        <div
           className="w-full h-full flex items-center justify-center overflow-hidden relative"
-          style={{ 
+          style={{
             filter: 'drop-shadow(2px 2px 4px rgba(0,0,0,0.1))',
             minHeight: '400px',
             cursor: isPanning ? 'grabbing' : 'grab'
@@ -488,7 +413,7 @@ export default function USMap({
           onMouseUp={handleMouseUp}
           onMouseLeave={handleMouseUp}
         >
-          <div 
+          <div
             ref={containerRef}
             className="max-w-full max-h-full transition-transform duration-200 ease-out"
             style={{
@@ -499,8 +424,8 @@ export default function USMap({
               transformOrigin: 'center center'
             }}
           />
-          
-          
+
+
         </div>
 
         {/* Zoom Controls */}
@@ -559,7 +484,7 @@ export default function USMap({
           </div>
         </div>
       </div>
-      
+
       {/* Enhanced Legend */}
       <div className="mt-4 flex justify-center space-x-6 text-sm">
         <div className="flex items-center">

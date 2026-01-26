@@ -1,5 +1,4 @@
 import { NextResponse } from "next/server"
-<<<<<<< HEAD
 
 export async function GET() {
   try {
@@ -31,13 +30,6 @@ export async function GET() {
       }
     ]
 
-=======
-import { DatabaseService } from "@/lib/database"
-
-export async function GET() {
-  try {
-    const games = await DatabaseService.getGames()
->>>>>>> 7f05eb05192d5dbec1884939cc81e1327a9875de
     return NextResponse.json(games)
   } catch (error) {
     console.error("Error fetching games:", error)

@@ -8,7 +8,10 @@ const secret = new TextEncoder().encode(
 
 export async function POST(request: NextRequest) {
   try {
-    const { identifier, password } = await request.json()
+    const body = await request.json()
+    const { password } = body
+    // Accept either 'identifier' or 'username' field
+    const identifier = body.identifier || body.username
 
     // Validate input
     if (!identifier || !password) {

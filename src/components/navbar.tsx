@@ -141,7 +141,7 @@ export function Navbar() {
                 <Button
                   variant="outline"
                   onClick={() => router.push("/auth/signin")}
-                  className="border-blue-600 text-blue-600 hover:bg-blue-50"
+                  className="bg-transparent border-blue-600 text-blue-600 hover:bg-blue-50"
                 >
                   Sign In
                 </Button>

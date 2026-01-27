@@ -84,11 +84,11 @@ function GameContent() {
     return availableStates[randomIndex].id
   }, [statesData])
 
-  const initializeGame = useCallback(async () => {
+  const initializeGame = useCallback(() => {
     // Pick a random first state from all available states
     const firstState = statesData[Math.floor(Math.random() * statesData.length)]
 
-    // Reset game state first
+    // Reset game state - timer starts on first click, not here
     const resetGameState: GameState = {
       currentStateId: firstState.id,
       score: 0,
@@ -99,7 +99,7 @@ function GameContent() {
       incorrectStates: [],
       selectedStates: [],
       gameComplete: false,
-      startTime: Date.now(),
+      startTime: null, // Timer starts on first click
       endTime: null,
       elapsedTime: 0,
       sessionId: null,
@@ -107,31 +107,7 @@ function GameContent() {
 
     setGameState(resetGameState)
     setCurrentTime(0)
-
-    // Create a game session if user is logged in (only once)
-    if (user && !sessionCreatedRef.current) {
-      sessionCreatedRef.current = true
-      try {
-        const response = await fetch("/api/game/progress", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          credentials: "include",
-          body: JSON.stringify({
-            difficulty: "easy",
-            region: region,
-            gameType: gameMode,
-          }),
-        })
-        if (response.ok) {
-          const session = await response.json()
-          setGameState(prev => ({ ...prev, sessionId: session.id }))
-        }
-      } catch (error) {
-        console.error('Error creating game session:', error)
-        sessionCreatedRef.current = false // Allow retry on error
-      }
-    }
-  }, [statesData, user, region, gameMode])
+  }, [statesData])
 
     const nextState = useCallback(async (updatedCorrectStates: string[]) => {
     const nextStateId = getRandomState(updatedCorrectStates)
@@ -161,6 +137,9 @@ function GameContent() {
       const finalAttempts = gameState.attempts + 1
       const finalCorrect = gameState.correctAnswers + 1
       const finalWrong = gameState.wrongAnswers
+
+      // Stop the timer display immediately
+      setCurrentTime(elapsedMs)
 
       setGameState(prev => ({
         ...prev,
@@ -235,6 +214,36 @@ function GameContent() {
   const handleStateSelect = async (selectedStateId: string) => {
     const currentState = statesData.find(s => s.id === gameState.currentStateId)
     if (!currentState) return
+
+    // Start timer and create session on first click
+    if (!gameState.startTime) {
+      const now = Date.now()
+      setGameState(prev => ({ ...prev, startTime: now }))
+
+      // Create a game session if user is logged in (only once)
+      if (user && !sessionCreatedRef.current) {
+        sessionCreatedRef.current = true
+        try {
+          const response = await fetch("/api/game/progress", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            credentials: "include",
+            body: JSON.stringify({
+              difficulty: "easy",
+              region: region,
+              gameType: gameMode,
+            }),
+          })
+          if (response.ok) {
+            const session = await response.json()
+            setGameState(prev => ({ ...prev, sessionId: session.id }))
+          }
+        } catch (error) {
+          console.error('Error creating game session:', error)
+          sessionCreatedRef.current = false
+        }
+      }
+    }
 
     let isCorrect = false
     let correctAnswer = ""

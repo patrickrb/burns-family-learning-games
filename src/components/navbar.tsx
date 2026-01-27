@@ -52,7 +52,7 @@ export function Navbar() {
                     All Games
                   </Link>
                   <Link
-                    href="/game"
+                    href="/setup"
                     className="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 transition-colors"
                     onClick={() => setIsGamesDropdownOpen(false)}
                   >
@@ -178,7 +178,7 @@ export function Navbar() {
                 All Games
               </Link>
               <Link
-                href="/game"
+                href="/setup"
                 className="block px-2 py-1 text-sm text-gray-600 hover:text-gray-900"
                 onClick={() => setIsGamesDropdownOpen(false)}
               >

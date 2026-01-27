@@ -14,6 +14,7 @@ interface GameState {
   score: number
   attempts: number
   correctAnswers: number
+  wrongAnswers: number
   correctStates: string[]
   incorrectStates: string[]
   selectedStates: string[]
@@ -21,6 +22,7 @@ interface GameState {
   startTime: number | null
   endTime: number | null
   elapsedTime: number
+  sessionId: string | null
 }
 
 type GameMode = "states" | "capitals"
@@ -43,6 +45,7 @@ function GameContent() {
     score: 0,
     attempts: 0,
     correctAnswers: 0,
+    wrongAnswers: 0,
     correctStates: [],
     incorrectStates: [],
     selectedStates: [],
@@ -50,6 +53,7 @@ function GameContent() {
     startTime: null,
     endTime: null,
     elapsedTime: 0,
+    sessionId: null,
   })
 
   const [feedback, setFeedback] = useState<{ message: string; type: "success" | "error" | null }>({
@@ -77,13 +81,17 @@ function GameContent() {
     return availableStates[randomIndex].id
   }, [statesData])
 
-  const initializeGame = useCallback(() => {
+  const initializeGame = useCallback(async () => {
+    // Pick a random first state from all available states
+    const firstState = statesData[Math.floor(Math.random() * statesData.length)]
+
     // Reset game state first
-    const resetGameState = {
-      currentStateId: "",
+    const resetGameState: GameState = {
+      currentStateId: firstState.id,
       score: 0,
       attempts: 0,
       correctAnswers: 0,
+      wrongAnswers: 0,
       correctStates: [],
       incorrectStates: [],
       selectedStates: [],
@@ -91,18 +99,34 @@ function GameContent() {
       startTime: Date.now(),
       endTime: null,
       elapsedTime: 0,
+      sessionId: null,
     }
-    
-    // Pick a random first state from all available states
-    const firstState = statesData[Math.floor(Math.random() * statesData.length)]
-    
-    setGameState({
-      ...resetGameState,
-      currentStateId: firstState.id,
-    })
-    
+
+    setGameState(resetGameState)
     setCurrentTime(0)
-  }, [statesData])
+
+    // Create a game session if user is logged in
+    if (user) {
+      try {
+        const response = await fetch("/api/game/progress", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          credentials: "include",
+          body: JSON.stringify({
+            difficulty: "easy",
+            region: region,
+            gameType: gameMode,
+          }),
+        })
+        if (response.ok) {
+          const session = await response.json()
+          setGameState(prev => ({ ...prev, sessionId: session.id }))
+        }
+      } catch (error) {
+        console.error('Error creating game session:', error)
+      }
+    }
+  }, [statesData, user, region, gameMode])
 
     const nextState = useCallback(async (updatedCorrectStates: string[]) => {
     const nextStateId = getRandomState(updatedCorrectStates)
@@ -127,24 +151,35 @@ function GameContent() {
       const elapsedMs = gameState.startTime ? endTime - gameState.startTime : 0
       const durationSeconds = Math.floor(elapsedMs / 1000)
 
+      // Calculate final stats from current state
+      const finalScore = gameState.score + 10 // Add points for the last correct answer
+      const finalAttempts = gameState.attempts + 1
+      const finalCorrect = gameState.correctAnswers + 1
+      const finalWrong = gameState.wrongAnswers
+
       setGameState(prev => ({
         ...prev,
         gameComplete: true,
         endTime: endTime,
         elapsedTime: elapsedMs,
+        score: finalScore,
+        attempts: finalAttempts,
+        correctAnswers: finalCorrect,
       }))
 
-      // Mark game as completed in the database
-      if (user?.email) {
+      // Mark game as completed in the database with final stats
+      if (user && gameState.sessionId) {
         try {
           await fetch("/api/game/complete", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
+            credentials: "include",
             body: JSON.stringify({
-              email: user.email,
-              difficulty: "easy",
-              region: region,
-              gameType: gameMode,
+              sessionId: gameState.sessionId,
+              score: finalScore,
+              attempts: finalAttempts,
+              correctAnswers: finalCorrect,
+              wrongAnswers: finalWrong,
               durationSeconds,
             }),
           })
@@ -153,7 +188,7 @@ function GameContent() {
         }
       }
     }
-  }, [getRandomState, gameState.startTime, user?.email, region, gameMode])
+  }, [getRandomState, gameState.startTime, gameState.sessionId, gameState.score, gameState.attempts, gameState.correctAnswers, gameState.wrongAnswers, user])
 
   // Initialize game on component mount
   useEffect(() => {
@@ -224,6 +259,7 @@ function GameContent() {
       setGameState(prev => ({
         ...prev,
         attempts: prev.attempts + 1,
+        wrongAnswers: prev.wrongAnswers + 1,
         incorrectStates: newIncorrectStates,
         selectedStates: [...prev.selectedStates, selectedStateId],
       }))
@@ -272,31 +308,6 @@ function GameContent() {
         setFeedback({ message: "", type: null })
       }, 3000)
     }
-
-    // Save progress to database (only if user is logged in)
-    if (user?.email) {
-      try {
-        await fetch("/api/game/progress", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            email: user.email,
-            difficulty: "easy",
-            region: region,
-            isCorrect,
-            gameMode,
-            gameType: gameMode,
-            stateId: currentState.id,
-            stateName: currentState.name,
-            correctAnswer,
-            userAnswer,
-            questionType: gameMode,
-          }),
-        })
-      } catch {
-        // Error saving progress
-      }
-    }
   }
 
   const resetGame = () => {
@@ -305,6 +316,7 @@ function GameContent() {
       score: 0,
       attempts: 0,
       correctAnswers: 0,
+      wrongAnswers: 0,
       correctStates: [],
       incorrectStates: [],
       selectedStates: [],
@@ -312,6 +324,7 @@ function GameContent() {
       startTime: null,
       endTime: null,
       elapsedTime: 0,
+      sessionId: null,
     })
     setFeedback({ message: "", type: null })
     setCurrentTime(0)

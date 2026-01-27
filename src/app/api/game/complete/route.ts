@@ -1,59 +1,36 @@
 import { NextRequest, NextResponse } from "next/server"
 import { PrismaClient } from "@prisma/client"
+import { getAuthUser } from "@/lib/auth"
 
 const prisma = new PrismaClient()
 
 export async function POST(request: NextRequest) {
   try {
-    const { email, difficulty, region, gameType, durationSeconds } = await request.json()
+    const authUser = await getAuthUser(request)
+    if (!authUser) {
+      return NextResponse.json({ error: "Not authenticated" }, { status: 401 })
+    }
 
-    if (!email || !difficulty || !region) {
+    const { sessionId, score, attempts, correctAnswers, wrongAnswers, durationSeconds } = await request.json()
+
+    if (!sessionId) {
       return NextResponse.json(
-        { error: "Missing required fields" },
+        { error: "Session ID is required" },
         { status: 400 }
       )
     }
 
-    // Find the user
-    const user = await prisma.user.findUnique({
-      where: { email },
-    })
-
-    if (!user) {
-      return NextResponse.json(
-        { error: "User not found" },
-        { status: 404 }
-      )
-    }
-
-    // Find the most recent incomplete game session for this user/difficulty/region/gameType
-    const gameProgress = await prisma.gameProgress.findFirst({
-      where: {
-        userId: user.id,
-        difficulty,
-        region,
-        gameType: gameType || 'states',
-        completed: false,
-      },
-      orderBy: {
-        createdAt: 'desc'
-      }
-    })
-
-    if (!gameProgress) {
-      return NextResponse.json(
-        { error: "No active game session found" },
-        { status: 404 }
-      )
-    }
-
-    // Mark the game as completed
+    // Update the game session with final stats and mark complete
     const updatedGameProgress = await prisma.gameProgress.update({
-      where: { id: gameProgress.id },
+      where: { id: sessionId },
       data: {
+        score: score ?? 0,
+        attempts: attempts ?? 0,
+        correctAnswers: correctAnswers ?? 0,
+        wrongAnswers: wrongAnswers ?? 0,
+        durationSeconds: durationSeconds ?? null,
         completed: true,
         completedAt: new Date(),
-        durationSeconds: durationSeconds || null,
       },
     })
 

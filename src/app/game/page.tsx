@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useEffect, useCallback, Suspense } from "react"
+import { useState, useEffect, useCallback, Suspense, useRef } from "react"
 import { useAuth } from "@/contexts/auth-context"
 import { useRouter, useSearchParams } from "next/navigation"
 import USMap from "@/components/us-map"
@@ -64,6 +64,9 @@ function GameContent() {
   // Timer state for display
   const [currentTime, setCurrentTime] = useState<number>(0)
 
+  // Ref to prevent double initialization (React StrictMode)
+  const sessionCreatedRef = useRef(false)
+
   // Redirect to setup if no valid parameters
   useEffect(() => {
     if (!region || !gameMode || statesData.length === 0) {
@@ -105,8 +108,9 @@ function GameContent() {
     setGameState(resetGameState)
     setCurrentTime(0)
 
-    // Create a game session if user is logged in
-    if (user) {
+    // Create a game session if user is logged in (only once)
+    if (user && !sessionCreatedRef.current) {
+      sessionCreatedRef.current = true
       try {
         const response = await fetch("/api/game/progress", {
           method: "POST",
@@ -124,6 +128,7 @@ function GameContent() {
         }
       } catch (error) {
         console.error('Error creating game session:', error)
+        sessionCreatedRef.current = false // Allow retry on error
       }
     }
   }, [statesData, user, region, gameMode])
@@ -311,6 +316,8 @@ function GameContent() {
   }
 
   const resetGame = () => {
+    // Reset the session ref to allow creating a new session
+    sessionCreatedRef.current = false
     setGameState({
       currentStateId: "",
       score: 0,
